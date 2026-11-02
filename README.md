@@ -25,10 +25,12 @@ Le rapport (problématique, données, méthodes, résultats, analyse critique, l
 ```
 phishing_embeddings_sujet7.ipynb    notebook et rapport, exécutable de haut en bas
 figures/                            courbes PR et matrices de confusion produites par le notebook
+app.py, templates/                  page web locale pour tester une URL
+phishing_features.py                représentation A pour la page web (identique au notebook, vérifié en section 17)
 requirements.txt                    dépendances aux versions fixées
 ```
 
-Les dossiers `data/` (données brutes), `cache/` (embeddings calculés) et `.venv/` ne sont pas versionnés.
+Les dossiers `data/` (données brutes), `cache/` (embeddings calculés), `models/` (modèles exportés) et `.venv/` ne sont pas versionnés.
 
 ## Données
 
@@ -52,6 +54,21 @@ jupyter notebook phishing_embeddings_sujet7.ipynb
 Ensuite, faites *Run All*. Comptez environ 15 à 20 minutes sur un CPU, dont environ 1 minute pour l'encodage des embeddings, qui est mis en cache pour les exécutions suivantes. Le modèle `all-MiniLM-L6-v2` (environ 90 Mo) est téléchargé automatiquement depuis Hugging Face au premier lancement.
 
 Le notebook fonctionne aussi sur Google Colab : il suffit d'exécuter `!pip install tldextract sentence-transformers xgboost` en première cellule.
+
+## Tester une URL
+
+Il existe deux façons de tester une URL. Dans les deux cas, il faut d'abord exécuter le notebook jusqu'au bout, car les modèles sont entraînés par le notebook.
+
+- **Dans le notebook (section 16)**, utilisez `tester_url("https://exemple.com")`.
+- **Avec la page web locale** : la section 17 du notebook exporte les modèles dans `models/detecteur_phishing.joblib`. Lancez ensuite :
+
+  ```bash
+  python app.py
+  ```
+
+  puis ouvrez <http://127.0.0.1:5000>. La page affiche le verdict du meilleur modèle (A + C · XGBoost), le score de chaque modèle par rapport à son seuil, ainsi que les caractéristiques extraites. Le premier test d'une URL prend quelques secondes, le temps de charger le modèle d'embeddings.
+
+La page n'analyse que le **nom d'hôte** et ne visite jamais l'URL. Elle a les mêmes limites que les modèles, décrites dans la section 15 du notebook. Un site légitime avec un sous-domaine, comme `mail.google.com`, peut être signalé à tort. À l'inverse, un phishing sur un nom banal en `.com` peut passer pour légitime.
 
 ## Reproductibilité et rigueur
 

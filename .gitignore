@@ -11,3 +11,6 @@ __pycache__/
 
 # Cahier des charges (rendu séparément, hors dépôt)
 cahier_des_charges/
+
+# Modèles exportés par le notebook (section 17), à régénérer
+models/

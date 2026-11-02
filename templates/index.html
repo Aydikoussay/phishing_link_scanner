@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testeur d'URL de phishing</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5d6677; --border: #dde1e8;
+    --accent: #1f4e79; --danger: #b42318; --danger-bg: #fdecea; --ok: #1a7f37; --ok-bg: #e7f5ec;
+    --warn-bg: #fff6e0; --warn: #8a5a00; --bar: #e8ebf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e6e9ef; --muted: #9aa3b2; --border: #2c323d;
+      --accent: #7fb0e0; --danger: #ff8a7a; --danger-bg: #3a1d1a; --ok: #6fd28a; --ok-bg: #16301f;
+      --warn-bg: #33290f; --warn: #f0c35a; --bar: #2c323d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=text] { flex: 1 1 320px; padding: 12px 14px; font-size: 1rem; border: 1px solid var(--border);
+                     border-radius: 8px; background: var(--bg); color: var(--text); }
+  button { padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 8px; background: var(--accent);
+           color: #fff; cursor: pointer; font-weight: 600; }
+  .examples { margin-top: 12px; font-size: .9rem; color: var(--muted); }
+  .examples a { color: var(--accent); margin-right: 10px; white-space: nowrap; }
+  .verdict { display: flex; align-items: center; gap: 16px; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .verdict.bad { background: var(--danger-bg); color: var(--danger); }
+  .verdict.good { background: var(--ok-bg); color: var(--ok); }
+  .verdict .big { font-size: 1.6rem; font-weight: 700; }
+  .verdict .meta { color: var(--text); font-size: .95rem; }
+  code { background: var(--bar); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; }
+  .bar { position: relative; height: 10px; background: var(--bar); border-radius: 5px; min-width: 120px; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .bar .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+  .tag { font-weight: 600; }
+  .tag.bad { color: var(--danger); } .tag.good { color: var(--ok); }
+  .note { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px 14px; font-size: .92rem; }
+  .note + .note { margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .feat { background: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+  .feat b { display: block; font-size: 1.05rem; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .error { background: var(--danger-bg); color: var(--danger); border-radius: 8px; padding: 12px 14px; }
+  @media (max-width: 560px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Testeur d'URL de phishing</h1>
+  <p class="sub">Projet ML · Sujet 7 · Koussay Aydi, Belgacem Balty, Mariem Baraket</p>
+
+  {% if missing_model %}
+  <div class="card error">
+    <h2>Modèle introuvable</h2>
+    <p>Le fichier <code>{{ model_path }}</code> n'existe pas encore.
+       Exécutez le notebook <code>phishing_embeddings_sujet7.ipynb</code> jusqu'à la <b>section 17</b>
+       (« Export des modèles »), puis relancez <code>python app.py</code>.</p>
+  </div>
+  {% else %}
+
+  <div class="card">
+    <form method="post" action="/">
+      <input type="text" name="url" value="{{ url }}" placeholder="https://exemple.com/connexion" autofocus required>
+      <button type="submit">Analyser</button>
+    </form>
+    <div class="examples">Exemples :
+      <a href="/?url=https://www.google.com">google.com</a>
+      <a href="/?url=https://mail.google.com/mail/u/0/">mail.google.com</a>
+      <a href="/?url=http://secure-paypal-login-verify.xyz/account">secure-paypal-login-verify.xyz</a>
+      <a href="/?url=https://help-id-fb-100265356.firebaseapp.com">help-id-fb-…firebaseapp.com</a>
+      <a href="/?url=https://crownhillmarket.com/verify">crownhillmarket.com</a>
+    </div>
+  </div>
+
+  {% if error %}<div class="card error">{{ error }}</div>{% endif %}
+
+  {% if result %}
+  {% set best = result.best %}
+  <div class="verdict {{ 'bad' if best.phishing else 'good' }}">
+    <div class="big">{{ '⚠️ Phishing probable' if best.phishing else '✅ Probablement légitime' }}</div>
+    <div class="meta">
+      Hôte analysé : <code>{{ result.host }}</code><br>
+      Score {{ '%.3f'|format(best.score) }} · seuil {{ '%.3f'|format(best.threshold) }} · modèle {{ best.name }}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Avis de chaque modèle</h2>
+    <table>
+      <tr><th>Modèle</th><th>Score</th><th class="hide-sm">Score / seuil</th><th>Verdict</th><th class="hide-sm">PR-AUC test</th></tr>
+      {% for m in result.models %}
+      <tr>
+        <td>{{ m.name }}</td>
+        <td>{{ '%.3f'|format(m.score) }}</td>
+        <td class="hide-sm">
+          <div class="bar">
+            <div class="fill" style="width: {{ (m.score * 100)|round(1) }}%; background: var({{ '--danger' if m.phishing else '--ok' }});"></div>
+            <div class="thr" style="left: {{ (m.threshold * 100)|round(1) }}%;" title="seuil {{ '%.3f'|format(m.threshold) }}"></div>
+          </div>
+        </td>
+        <td class="tag {{ 'bad' if m.phishing else 'good' }}">{{ 'phishing' if m.phishing else 'légitime' }}</td>
+        <td class="hide-sm">{{ '%.3f'|format(m.pr_auc) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="muted">Le trait vertical marque le seuil, choisi sur la validation pour signaler au plus 5 % des URL légitimes.</p>
+  </div>
+
+  <div class="card">
+    <h2>Caractéristiques extraites (représentation A)</h2>
+    <div class="grid">
+      {% for k, v in result.features.items() %}
+      <div class="feat"><span class="muted">{{ k }}</span><b>{{ ('%.2f'|format(v)) if v is float and v != v|int else v|int }}</b></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>À savoir</h2>
+    <div class="note">Seul le <b>nom d'hôte</b> est analysé (sans <code>https://</code>, sans <code>www.</code>, sans chemin) :
+      <code>https://google.com/login</code> et <code>https://google.com</code> reçoivent le même score. L'URL n'est jamais visitée.</div>
+    {% if result.has_subdomain %}
+    <div class="note">Cet hôte a un <b>sous-domaine</b>. Dans le jeu PhiUSIIL, les sites légitimes n'en ont presque jamais :
+      les modèles ont appris « sous-domaine ⇒ phishing ». Un site légitime comme <code>mail.google.com</code> peut donc être signalé à tort (notebook, section 15.2).</div>
+    {% endif %}
+    {% if not best.phishing %}
+    <div class="note">Un phishing hébergé sur un <b>nom banal en .com</b> passe souvent pour légitime : rien dans l'URL seule ne le trahit (notebook, section 15.3).</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <p class="muted">Modèles entraînés le {{ info.date }} sur {{ info.n_train }} hôtes PhiUSIIL (graine {{ info.seed }}).
+    Outil pédagogique : ne pas utiliser comme unique protection.</p>
+  {% endif %}
+</main>
+</body>
+</html>
