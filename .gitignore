@@ -14,3 +14,6 @@ cahier_des_charges/
 
 # Modèles exportés par le notebook (section 17), à régénérer
 models/
+
+# Configuration locale de Claude Code
+.claude/
