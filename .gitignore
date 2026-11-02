@@ -1,0 +1,10 @@
+# Données brutes (téléchargées par le notebook depuis l'UCI) et caches
+data/
+cache/
+
+# Environnements Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

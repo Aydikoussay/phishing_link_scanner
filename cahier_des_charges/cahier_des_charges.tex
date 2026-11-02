@@ -1,0 +1,284 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Paquets
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\definecolor{accent}{RGB}{31,78,121}
+\hypersetup{colorlinks=true, linkcolor=accent, urlcolor=accent, citecolor=accent}
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\setlist{itemsep=2pt, topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Projet Machine Learning -- Cahier des charges n\textsuperscript{o}\,7}
+\rhead{\small Tek-up -- SSIR-5}
+\cfoot{\small \thepage}
+
+% ------------------------------------------------------------------
+% Membres du groupe
+% ------------------------------------------------------------------
+\newcommand{\membreA}{Koussay Aydi}
+\newcommand{\membreB}{Belgacem Balty}
+\newcommand{\membreC}{Mariem Baraket}
+\newcommand{\enseignant}{Radhouene Tlili}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+% En-tête
+% ------------------------------------------------------------------
+\begin{center}
+  {\Large\bfseries\color{accent} Cahier des charges du projet}\\[4pt]
+  {\large Détection d'URL de phishing : caractéristiques manuelles,\\
+  n-grammes TF-IDF et embeddings pré-entraînés}\\[8pt]
+  \begin{tabular}{rl}
+    \textbf{Module} & Machine Learning pour la cybersécurité \\
+    \textbf{Sujet choisi} & n\textsuperscript{o}\,7 -- Embeddings pré-entraînés pour le phishing (thème « Ouverture ») \\
+    \textbf{Groupe} & \membreA{}, \membreB{} et \membreC{} \\
+    \textbf{Enseignant} & \enseignant{} \\
+    \textbf{Date} & 5 novembre 2026 \\
+  \end{tabular}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{8pt}
+
+% ------------------------------------------------------------------
+\section{Contexte et problématique}
+% ------------------------------------------------------------------
+Un filtre anti-phishing (passerelle de messagerie, proxy web, extension de navigateur) doit
+décider, \emph{à partir de la seule URL} et avant tout chargement de la page, si un lien mène vers
+un site de phishing. Les approches classiques s'appuient sur des caractéristiques construites à la
+main (longueur, nombre de points, présence de \texttt{@}\ldots{}), tandis que les modèles
+pré-entraînés de représentation de texte fournissent des vecteurs génériques sans entraînement lourd.
+
+\medskip
+\noindent\textbf{Question étudiée.} \emph{Quelle représentation d'une URL permet de détecter le
+phishing de façon fiable et peu coûteuse : des caractéristiques manuelles (A), des n-grammes de
+caractères TF-IDF (B) ou des embeddings d'un modèle pré-entraîné utilisé en inférence seule (C) ?}
+
+\medskip
+\noindent L'objectif n'est pas d'obtenir le score le plus élevé, mais une évaluation
+\textbf{rigoureuse, reproductible et critique} : absence de fuite entre entraînement et test,
+métriques adaptées au déséquilibre, et recherche active des artefacts du jeu de données.
+
+% ------------------------------------------------------------------
+\section{Données}
+% ------------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Jeu & \textbf{PhiUSIIL Phishing URL Dataset} (Prasad et Chandra, 2024), dépôt UCI n\textsuperscript{o}\,967 \\
+Licence & CC BY 4.0 -- données publiques, aucune collecte de notre part \\
+Taille & 235\,795 URL : 134\,850 légitimes (57\,\%) et 100\,945 de phishing (43\,\%) \\
+Variables utilisées & \texttt{URL} (texte) et \texttt{label} (1 = légitime, 0 = phishing ; nous recodons
+\textbf{phishing = classe positive}) \\
+Variables écartées & les 54 variables calculées sur le contenu de la page (formulaires, images, titre\ldots{})
+et l'indice de similarité construit par les auteurs : elles supposent d'avoir déjà visité la page \\
+Volume retenu & 20\,000 textes au plus (contrainte du sujet), tirés avec une graine fixe \\
+Obtention & téléchargement automatique par le notebook depuis l'UCI ; données non versionnées dans Git \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Artefact identifié dès l'exploration}
+Une première analyse montre que \textbf{100\,\% des URL légitimes} commencent par
+\texttt{https://www.} et ne contiennent \textbf{aucun chemin}, contre respectivement 49\,\%
+(\texttt{https}), 41\,\% (\texttt{www.}) et 72\,\% (sans chemin) pour le phishing. Une règle d'une
+ligne sans apprentissage suffirait donc à séparer une grande partie des classes. Ce signal n'a aucune
+valeur en production (un certificat TLS et un sous-domaine \texttt{www} sont gratuits ; une vraie URL
+légitime contient souvent un chemin).
+
+\noindent\textbf{Conséquence :} le protocole principal travaille sur l'\textbf{hôte normalisé}
+(minuscules, sans schéma, sans \texttt{www.} initial, sans chemin). Un protocole secondaire
+« URL brute » sert uniquement à \emph{mesurer} l'effet de l'artefact.
+
+% ------------------------------------------------------------------
+\section{Nettoyage et découpage sans fuite}
+% ------------------------------------------------------------------
+\begin{enumerate}[leftmargin=1.5em]
+  \item Suppression des URL vides et des doublons exacts (425 URL), \textbf{avant} le découpage.
+  \item Normalisation de l'hôte, retrait des hôtes portant les deux étiquettes (58 hôtes
+        contradictoires), puis une seule ligne par hôte.
+  \item Extraction du \textbf{domaine enregistré} (\texttt{exemple.co.uk} pour
+        \texttt{a.b.exemple.co.uk}) avec la liste publique des suffixes (\texttt{tldextract}, hors ligne).
+  \item \textbf{Découpage par domaine} 64\,/\,16\,/\,20\,\% (entraînement / validation / test) avec
+        \texttt{GroupShuffleSplit} : aucun domaine n'apparaît dans deux ensembles, ce qui empêche le
+        modèle de mémoriser un domaine vu à l'entraînement. Les données n'étant pas horodatées, un
+        découpage temporel est impossible.
+  \item Réglage des hyperparamètres par validation croisée \texttt{GroupKFold} (4 plis) sur
+        l'entraînement uniquement ; toutes les opérations apprises (standardisation, vocabulaire et IDF
+        du TF-IDF) sont placées \emph{dans} des \texttt{Pipeline} scikit-learn.
+  \item La validation sert au choix du seuil d'alerte et des modèles ; le \textbf{test n'est utilisé
+        qu'une seule fois}, pour les résultats finaux.
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Représentations et modèles}
+% ------------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}lLl@{}}
+\toprule
+\textbf{Représentation} & \textbf{Description} & \textbf{Modèles} \\
+\midrule
+A -- manuelle & 21 caractéristiques : longueurs, points, tirets, chiffres, \texttt{@}, caractères
+spéciaux, entropie, schéma, nombre de sous-domaines, IP, TLD\ldots{} &
+\begin{tabular}[t]{@{}l@{}}Régression logistique (\emph{baseline})\\ Forêt aléatoire\\ XGBoost\end{tabular} \\
+\addlinespace
+B -- statistique & n-grammes de caractères (2 à 5) pondérés par TF-IDF & Régression logistique \\
+\addlinespace
+C -- pré-entraînée & embeddings \texttt{all-MiniLM-L6-v2} (sentence-transformers, dimension 384),
+\textbf{inférence seule}, sans fine-tuning, mis en cache &
+\begin{tabular}[t]{@{}l@{}}Régression logistique\\ XGBoost\end{tabular} \\
+\addlinespace
+A + C & concaténation des deux représentations &
+\begin{tabular}[t]{@{}l@{}}Régression logistique\\ XGBoost\end{tabular} \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\noindent Le socle commun (baseline, forêt aléatoire, XGBoost réglés par validation croisée) est
+réalisé sur la représentation A, avec comparaison des performances, du temps d'entraînement et du
+temps d'inférence.
+
+% ------------------------------------------------------------------
+\section{Protocole d'évaluation}
+% ------------------------------------------------------------------
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Métriques} : matrice de confusion ; précision, rappel et F1 par classe ; courbe
+        précision-rappel et \textbf{PR-AUC} (critère principal, comparée à la proportion de phishing du
+        test) ; ROC-AUC en complément. L'accuracy seule n'est pas utilisée.
+  \item \textbf{Intervalles de confiance} à 95\,\% par bootstrap sur la PR-AUC du test.
+  \item \textbf{Coût des erreurs} : un faux négatif (phishing non bloqué) peut entraîner un vol
+        d'identifiants ou une fraude ; un faux positif (site légitime bloqué) coûte un ticket au support et,
+        en volume, crée de la fatigue d'alerte. Le seuil est choisi \emph{sur la validation} en minimisant
+        $10 \cdot \mathrm{FN} + \mathrm{FP}$, avec une analyse de sensibilité au ratio (1 à 100).
+  \item \textbf{Charge d'alertes réaliste} : recalcul de la précision attendue et du nombre d'alertes
+        pour 10\,000 URL avec une prévalence de phishing de 1\,\%.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Analyses demandées}
+% ------------------------------------------------------------------
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Coût de chaque représentation} : temps de calcul, taille des vecteurs, temps
+        d'entraînement, latence de bout en bout pour une URL isolée.
+  \item \textbf{Analyse d'erreurs} : examen des faux négatifs et faux positifs du meilleur modèle,
+        profil des erreurs (longueur, chiffres, tirets, plateformes d'hébergement gratuites).
+  \item \textbf{Robustesse à l'obfuscation}, mesurée uniquement sur des URL de phishing
+        \emph{correctement détectées} avant transformation :
+        \begin{itemize}
+          \item T1 : ajout de sous-domaines anodins ;
+          \item T2 : remplacement de caractères (\texttt{o}$\to$\texttt{0}, \texttt{l}$\to$\texttt{1}\ldots) ;
+          \item T3 : suppression des chiffres et tirets du nom de domaine ;
+          \item T4 (protocole URL brute) : réécriture en \texttt{https://www.<hôte>} pour imiter l'artefact.
+        \end{itemize}
+  \item \textbf{Mesure de l'artefact} : comparaison des protocoles « hôte normalisé » et « URL brute »
+        et d'une règle triviale sans apprentissage.
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Contraintes}
+% ------------------------------------------------------------------
+\begin{itemize}[leftmargin=1.5em]
+  \item Python, scikit-learn, XGBoost, sentence-transformers ; calcul sur processeur (machine
+        personnelle ou Google Colab gratuit).
+  \item 20\,000 textes au plus ; aucun entraînement ni fine-tuning du modèle pré-entraîné.
+  \item Graines fixées (\texttt{SEED = 42}) et versions des bibliothèques consignées.
+  \item Éthique : données publiques uniquement ; les transformations d'URL sont simulées hors ligne,
+        aucune attaque ni requête n'est faite vers un système réel.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Livrables}
+% ------------------------------------------------------------------
+\begin{itemize}[leftmargin=1.5em]
+  \item Un \textbf{notebook} reproductible, exécutable de haut en bas, contenant le rapport :
+        problématique, données, méthodes, résultats, analyse critique et limites.
+  \item Un \textbf{dépôt Git} avec l'historique des contributions de chaque membre, un \texttt{README}
+        (obtention des données, installation, exécution) et un fichier des dépendances aux versions fixées.
+  \item Le tableau comparatif des représentations (performance et coût), les courbes
+        précision-rappel, l'analyse d'erreurs et le tableau de robustesse.
+  \item Une présentation orale avec questions individuelles.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Répartition des tâches}
+% ------------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Membre} & \textbf{Responsabilités principales} \\
+\midrule
+\membreA{} & Données, nettoyage, découpage par domaine ; représentation A et socle commun
+(régression logistique, forêt aléatoire, XGBoost) ; protocole d'évaluation et choix du seuil. \\
+\addlinespace
+\membreB{} & Représentation B (TF-IDF) et représentation C (embeddings pré-entraînés), combinaison
+A + C ; mesure du coût de chaque représentation (temps, taille, latence). \\
+\addlinespace
+\membreC{} & Mesure de l'artefact (protocole « URL brute »), analyse d'erreurs, tests de robustesse
+à l'obfuscation ; coordination de l'analyse critique. \\
+\addlinespace
+Ensemble & Analyse critique, rédaction du rapport, \texttt{README}, préparation de la soutenance. \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------
+\section{Calendrier}
+% ------------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Échéance} & \textbf{Jalon} \\
+\midrule
+5 novembre & Choix du sujet n\textsuperscript{o}\,7 et composition du groupe (ce document) \\
+12 novembre & Baseline (représentation A) et protocole d'évaluation validés -- rapport d'une page \\
+Semaines suivantes & Représentations B, C et A + C ; coûts ; analyse d'erreurs ; robustesse \\
+Dernière séance & Rendu final : notebook-rapport, dépôt Git, présentation \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------
+\section{Risques et pièges anticipés}
+% ------------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\textbf{Piège} & \textbf{Parade prévue} \\
+\midrule
+URL d'un même domaine en entraînement et en test & découpage et validation croisée par domaine enregistré \\
+Artefacts du jeu (schéma, \texttt{www}, chemin) & protocole sur hôte normalisé, artefact mesuré séparément \\
+Embeddings entraînés sur du texte courant, mal adaptés aux URL & comparaison directe avec A et B, discussion des résultats \\
+Doublons & suppression avant le découpage \\
+Réglage sur le test & seuils et hyperparamètres choisis sur la validation ; test utilisé une seule fois \\
+Conclusions tirées d'un seul jeu & limite explicitement discutée dans le rapport \\
+\bottomrule
+\end{tabularx}
+
+% ------------------------------------------------------------------
+\section*{Références}
+% ------------------------------------------------------------------
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2em]
+  \item A. Prasad, S. Chandra. \emph{PhiUSIIL: A diverse security profile empowered phishing URL
+        detection framework based on similarity index and incremental learning}. Computers \& Security,
+        vol.\,136, 2024. Données : \url{https://archive.ics.uci.edu/dataset/967}.
+  \item N. Reimers, I. Gurevych. \emph{Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks}.
+        EMNLP 2019.
+  \item W. Wang \emph{et al.} \emph{MiniLM: Deep Self-Attention Distillation for Task-Agnostic
+        Compression of Pre-Trained Transformers}. NeurIPS 2020.
+  \item T. Chen, C. Guestrin. \emph{XGBoost: A Scalable Tree Boosting System}. KDD 2016.
+  \item L. Breiman. \emph{Random Forests}. Machine Learning, vol.\,45, 2001.
+\end{enumerate}
+
+\end{document}
