@@ -24,7 +24,6 @@ Le rapport (problématique, données, méthodes, résultats, analyse critique, l
 
 ```
 phishing_embeddings_sujet7.ipynb    notebook et rapport, exécutable de haut en bas
-cahier_des_charges/                 cahier des charges (LaTeX)
 figures/                            courbes PR et matrices de confusion produites par le notebook
 requirements.txt                    dépendances aux versions fixées
 ```

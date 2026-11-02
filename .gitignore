@@ -8,3 +8,6 @@ venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Cahier des charges (rendu séparément, hors dépôt)
+cahier_des_charges/
