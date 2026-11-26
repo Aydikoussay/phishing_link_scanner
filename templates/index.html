@@ -3,146 +3,310 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testeur d'URL de phishing</title>
+<meta name="theme-color" content="#f4f7fb">
+<title>PhishGuard — Analyseur d'URL</title>
 <style>
   :root {
-    --bg: #f5f6f8; --card: #ffffff; --text: #1d2330; --muted: #5d6677; --border: #dde1e8;
-    --accent: #1f4e79; --danger: #b42318; --danger-bg: #fdecea; --ok: #1a7f37; --ok-bg: #e7f5ec;
-    --warn-bg: #fff6e0; --warn: #8a5a00; --bar: #e8ebf0;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12151b; --card: #1b1f27; --text: #e6e9ef; --muted: #9aa3b2; --border: #2c323d;
-      --accent: #7fb0e0; --danger: #ff8a7a; --danger-bg: #3a1d1a; --ok: #6fd28a; --ok-bg: #16301f;
-      --warn-bg: #33290f; --warn: #f0c35a; --bar: #2c323d;
-    }
+    color-scheme: light;
+    --page: #f4f7fb;
+    --surface: #fff;
+    --surface-soft: #f8fafd;
+    --ink: #17243b;
+    --muted: #6b7890;
+    --line: #e4eaf2;
+    --brand: #315fe8;
+    --brand-dark: #234cc7;
+    --brand-soft: #edf2ff;
+    --green: #14805e;
+    --green-soft: #e8f6f0;
+    --red: #c3444d;
+    --red-soft: #fff0f0;
+    --amber: #94620d;
+    --amber-soft: #fff7e6;
+    --shadow: 0 16px 42px rgba(31, 52, 87, .07);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 12px; }
-  .sub { color: var(--muted); margin: 0 0 24px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-  form { display: flex; gap: 8px; flex-wrap: wrap; }
-  input[type=text] { flex: 1 1 320px; padding: 12px 14px; font-size: 1rem; border: 1px solid var(--border);
-                     border-radius: 8px; background: var(--bg); color: var(--text); }
-  button { padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 8px; background: var(--accent);
-           color: #fff; cursor: pointer; font-weight: 600; }
-  .examples { margin-top: 12px; font-size: .9rem; color: var(--muted); }
-  .examples a { color: var(--accent); margin-right: 10px; white-space: nowrap; }
-  .verdict { display: flex; align-items: center; gap: 16px; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-  .verdict.bad { background: var(--danger-bg); color: var(--danger); }
-  .verdict.good { background: var(--ok-bg); color: var(--ok); }
-  .verdict .big { font-size: 1.6rem; font-weight: 700; }
-  .verdict .meta { color: var(--text); font-size: .95rem; }
-  code { background: var(--bar); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  th { color: var(--muted); font-weight: 600; }
-  .bar { position: relative; height: 10px; background: var(--bar); border-radius: 5px; min-width: 120px; }
-  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
-  .bar .thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
-  .tag { font-weight: 600; }
-  .tag.bad { color: var(--danger); } .tag.good { color: var(--ok); }
-  .note { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px 14px; font-size: .92rem; }
-  .note + .note { margin-top: 8px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-  .feat { background: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
-  .feat b { display: block; font-size: 1.05rem; }
-  .muted { color: var(--muted); font-size: .9rem; }
-  .error { background: var(--danger-bg); color: var(--danger); border-radius: 8px; padding: 12px 14px; }
-  @media (max-width: 560px) { .hide-sm { display: none; } }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse at 50% -18%, rgba(80, 124, 255, .09), transparent 44%),
+      var(--page);
+    color: var(--ink);
+    font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  a { color: inherit; }
+  .shell { max-width: 1080px; margin: 0 auto; padding: 28px 28px 52px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 48px; }
+  .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+  .brand-mark {
+    display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px;
+    background: var(--brand); color: #fff; box-shadow: 0 7px 16px rgba(49, 95, 232, .22);
+  }
+  .brand-name { font-size: 1.08rem; font-weight: 750; letter-spacing: -.035em; }
+  .local-badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; border: 1px solid var(--line);
+    border-radius: 999px; background: rgba(255,255,255,.72); color: var(--muted); font-size: .79rem; font-weight: 600;
+  }
+  .local-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .intro { max-width: 720px; margin: 0 auto 28px; text-align: center; }
+  .eyebrow { margin: 0 0 10px; color: var(--brand); font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.15rem); line-height: 1.12; letter-spacing: -.055em; }
+  .intro-copy { max-width: 590px; margin: 14px auto 0; color: var(--muted); font-size: 1.03rem; }
+  .search-card {
+    max-width: 790px; margin: 0 auto 36px; padding: 22px; border: 1px solid var(--line); border-radius: 18px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .search-label { display: block; margin: 0 0 10px 2px; font-size: .85rem; font-weight: 700; }
+  .search-row { display: flex; gap: 10px; }
+  .input-wrap { position: relative; flex: 1; min-width: 0; }
+  .input-wrap svg { position: absolute; top: 50%; left: 15px; width: 19px; height: 19px; color: #98a4b7; transform: translateY(-50%); pointer-events: none; }
+  input[type="text"] {
+    width: 100%; min-height: 52px; padding: 0 16px 0 44px; border: 1px solid #dce3ed; border-radius: 11px;
+    outline: none; background: var(--surface-soft); color: var(--ink); transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  input[type="text"]::placeholder { color: #9aa5b5; }
+  input[type="text"]:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 4px rgba(49, 95, 232, .12); }
+  .submit {
+    display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 9px; padding: 0 19px;
+    border: 0; border-radius: 11px; background: var(--brand); color: #fff; cursor: pointer; font-weight: 700;
+    box-shadow: 0 5px 12px rgba(49, 95, 232, .18); transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .submit:hover { background: var(--brand-dark); box-shadow: 0 8px 17px rgba(49, 95, 232, .25); transform: translateY(-1px); }
+  .submit:active { transform: translateY(0); }
+  .submit:focus-visible, a:focus-visible { outline: 3px solid rgba(49, 95, 232, .35); outline-offset: 3px; }
+  .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 15px; }
+  .examples-label { margin-right: 2px; color: var(--muted); font-size: .8rem; }
+  .example {
+    padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+    color: #53627a; font-size: .77rem; text-decoration: none; transition: border-color .18s ease, color .18s ease, background .18s ease;
+  }
+  .example:hover { border-color: #b7c8ff; background: var(--brand-soft); color: var(--brand-dark); }
+  .alert { max-width: 790px; margin: 0 auto 22px; padding: 15px 17px; border: 1px solid #f3c9cc; border-radius: 12px; background: var(--red-soft); color: #9f3039; }
+  .alert h2 { margin: 0 0 5px; font-size: .98rem; }
+  .alert p { margin: 0; }
+  .alert code { color: inherit; }
+  .section { margin-top: 22px; }
+  .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 13px; }
+  .section-heading h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.02em; }
+  .section-heading p { margin: 2px 0 0; color: var(--muted); font-size: .84rem; }
+  .card { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 5px 20px rgba(31, 52, 87, .035); }
+  .verdict {
+    display: flex; align-items: center; gap: 16px; padding: 21px 23px; border: 1px solid transparent;
+    border-radius: 15px; animation: appear .38s ease both;
+  }
+  .verdict.bad { border-color: #f3d2d3; background: linear-gradient(110deg, var(--red-soft), #fff 80%); }
+  .verdict.good { border-color: #c9e8dc; background: linear-gradient(110deg, var(--green-soft), #fff 80%); }
+  .verdict-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 13px; }
+  .verdict.bad .verdict-icon { background: #f9dfe0; color: var(--red); }
+  .verdict.good .verdict-icon { background: #d3eee2; color: var(--green); }
+  .verdict-icon svg { width: 23px; height: 23px; }
+  .verdict-title { margin: 0; font-size: 1.15rem; font-weight: 750; letter-spacing: -.025em; }
+  .verdict.bad .verdict-title { color: #a93640; }
+  .verdict.good .verdict-title { color: #126d50; }
+  .verdict-meta { margin: 3px 0 0; color: #536078; font-size: .87rem; }
+  code { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; }
+  .result-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); gap: 17px; margin-top: 17px; }
+  .panel { padding: 20px; }
+  .panel-title { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+  .panel-caption { margin: 4px 0 17px; color: var(--muted); font-size: .82rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; white-space: nowrap; }
+  th, td { padding: 11px 9px; border-bottom: 1px solid #edf0f5; text-align: left; }
+  th { color: var(--muted); font-size: .73rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .model-name { color: var(--ink); font-weight: 650; }
+  .score-cell { min-width: 140px; }
+  .score-value { display: inline-block; width: 42px; color: #46546b; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; display: inline-block; width: 78px; height: 6px; overflow: visible; border-radius: 99px; background: #e9edf4; vertical-align: middle; }
+  .bar-fill { position: absolute; inset: 0 auto 0 0; max-width: 100%; border-radius: inherit; animation: grow .7s ease both; }
+  .bar-fill.bad { background: var(--red); }
+  .bar-fill.good { background: var(--green); }
+  .bar-threshold { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: #44516a; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: .79rem; font-weight: 700; }
+  .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .tag.bad { color: var(--red); }
+  .tag.good { color: var(--green); }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .metric { min-width: 0; padding: 12px; border: 1px solid #edf0f5; border-radius: 10px; background: var(--surface-soft); }
+  .metric-label { display: block; overflow: hidden; color: var(--muted); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+  .metric-value { display: block; margin-top: 3px; font-size: 1.1rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .notes { display: grid; gap: 9px; }
+  .note { padding: 13px 15px; border: 1px solid #f0dfb8; border-radius: 11px; background: var(--amber-soft); color: #76520f; font-size: .85rem; }
+  .note b { color: #604209; }
+  .note code { color: #604209; }
+  .footnote { margin: 24px 0 0; color: var(--muted); font-size: .78rem; text-align: center; }
+  .footnote strong { color: #59677e; }
+  @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes grow { from { width: 0; } }
+  @media (max-width: 760px) {
+    .shell { padding: 22px 18px 38px; }
+    .topbar { margin-bottom: 38px; }
+    .result-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 540px) {
+    .shell { padding: 17px 14px 30px; }
+    .topbar { margin-bottom: 34px; }
+    .local-badge { padding: 6px 9px; font-size: .7rem; }
+    .brand-mark { width: 34px; height: 34px; }
+    .intro-copy { font-size: .93rem; }
+    .search-card { padding: 16px; border-radius: 14px; }
+    .search-row { flex-direction: column; }
+    .submit { width: 100%; }
+    .examples { gap: 6px; }
+    .examples-label { flex-basis: 100%; }
+    .verdict { align-items: flex-start; padding: 17px; }
+    .section-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+    .panel { padding: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Testeur d'URL de phishing</h1>
-  <p class="sub">Projet ML · Sujet 7 · Koussay Aydi, Belgacem Balty, Mariem Baraket</p>
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="PhishGuard, accueil">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
+          <path d="M12 3 19 6v5.3c0 4.3-2.9 7.7-7 9.7-4.1-2-7-5.4-7-9.7V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">PhishGuard</span>
+    </a>
+    <span class="local-badge">Analyse locale</span>
+  </header>
+
+  <section class="intro">
+    <p class="eyebrow">Protection contre le phishing</p>
+    <h1>Vérifiez une URL en un instant</h1>
+    <p class="intro-copy">Obtenez une estimation du risque et comprenez les signaux détectés par nos modèles.</p>
+  </section>
 
   {% if missing_model %}
-  <div class="card error">
+  <div class="alert" role="alert">
     <h2>Modèle introuvable</h2>
-    <p>Le fichier <code>{{ model_path }}</code> n'existe pas encore.
-       Exécutez le notebook <code>phishing_embeddings_sujet7.ipynb</code> jusqu'à la <b>section 17</b>
-       (« Export des modèles »), puis relancez <code>python app.py</code>.</p>
+    <p>Le fichier <code>{{ model_path }}</code> n'existe pas encore. Exécutez le notebook <code>phishing_embeddings_sujet7.ipynb</code> jusqu'à la <b>section 17</b> (« Export des modèles »), puis relancez <code>python app.py</code>.</p>
   </div>
   {% else %}
 
-  <div class="card">
+  <section class="search-card" aria-label="Analyse d'une URL">
     <form method="post" action="/">
-      <input type="text" name="url" value="{{ url }}" placeholder="https://exemple.com/connexion" autofocus required>
-      <button type="submit">Analyser</button>
+      <label class="search-label" for="url">Adresse du site à vérifier</label>
+      <div class="search-row">
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m16 16 4.3 4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input id="url" type="text" name="url" value="{{ url|default('', true) }}" placeholder="https://exemple.com/connexion" autocomplete="url" required>
+        </div>
+        <button class="submit" type="submit">
+          Analyser l'URL
+          <svg viewBox="0 0 20 20" fill="none" width="17" height="17" aria-hidden="true">
+            <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
     </form>
-    <div class="examples">Exemples :
-      <a href="/?url=https://www.google.com">google.com</a>
-      <a href="/?url=https://mail.google.com/mail/u/0/">mail.google.com</a>
-      <a href="/?url=http://secure-paypal-login-verify.xyz/account">secure-paypal-login-verify.xyz</a>
-      <a href="/?url=https://help-id-fb-100265356.firebaseapp.com">help-id-fb-…firebaseapp.com</a>
-      <a href="/?url=https://crownhillmarket.com/verify">crownhillmarket.com</a>
-    </div>
-  </div>
+    <nav class="examples" aria-label="Exemples d'URL">
+      <span class="examples-label">Essayer un exemple :</span>
+      <a class="example" href="/?url=https://www.google.com">google.com</a>
+      <a class="example" href="/?url=https://mail.google.com/mail/u/0/">mail.google.com</a>
+      <a class="example" href="/?url=http://secure-paypal-login-verify.xyz/account">secure-paypal-login-verify.xyz</a>
+      <a class="example" href="/?url=https://help-id-fb-100265356.firebaseapp.com">firebaseapp.com</a>
+      <a class="example" href="/?url=https://crownhillmarket.com/verify">crownhillmarket.com</a>
+    </nav>
+  </section>
 
-  {% if error %}<div class="card error">{{ error }}</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
 
   {% if result %}
   {% set best = result.best %}
-  <div class="verdict {{ 'bad' if best.phishing else 'good' }}">
-    <div class="big">{{ '⚠️ Phishing probable' if best.phishing else '✅ Probablement légitime' }}</div>
-    <div class="meta">
-      Hôte analysé : <code>{{ result.host }}</code><br>
-      Score {{ '%.3f'|format(best.score) }} · seuil {{ '%.3f'|format(best.threshold) }} · modèle {{ best.name }}
+  <section class="section" aria-labelledby="verdict-heading">
+    <div class="verdict {{ 'bad' if best.phishing else 'good' }}" role="status">
+      <span class="verdict-icon" aria-hidden="true">
+        {% if best.phishing %}
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01M10.3 4.8 2.9 18a1.8 1.8 0 0 0 1.6 2.7h15a1.8 1.8 0 0 0 1.6-2.7l-7.4-13.2a1.9 1.9 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% else %}
+        <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% endif %}
+      </span>
+      <div>
+        <h2 class="verdict-title" id="verdict-heading">{{ 'Risque de phishing détecté' if best.phishing else 'Aucun signal de phishing détecté' }}</h2>
+        <p class="verdict-meta">Hôte analysé : <code>{{ result.host }}</code></p>
+        <p class="verdict-meta">Modèle de référence : {{ best.name }} · score {{ '%.3f'|format(best.score) }} · seuil {{ '%.3f'|format(best.threshold) }}</p>
+      </div>
     </div>
-  </div>
 
-  <div class="card">
-    <h2>Avis de chaque modèle</h2>
-    <table>
-      <tr><th>Modèle</th><th>Score</th><th class="hide-sm">Score / seuil</th><th>Verdict</th><th class="hide-sm">PR-AUC test</th></tr>
-      {% for m in result.models %}
-      <tr>
-        <td>{{ m.name }}</td>
-        <td>{{ '%.3f'|format(m.score) }}</td>
-        <td class="hide-sm">
-          <div class="bar">
-            <div class="fill" style="width: {{ (m.score * 100)|round(1) }}%; background: var({{ '--danger' if m.phishing else '--ok' }});"></div>
-            <div class="thr" style="left: {{ (m.threshold * 100)|round(1) }}%;" title="seuil {{ '%.3f'|format(m.threshold) }}"></div>
+    <div class="result-grid">
+      <section class="card panel" aria-labelledby="models-heading">
+        <h2 class="panel-title" id="models-heading">Résultats des modèles</h2>
+        <p class="panel-caption">Le marqueur vertical indique le seuil de décision de chaque modèle.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Modèle</th><th>Score et seuil</th><th>Verdict</th><th>PR-AUC test</th></tr>
+            </thead>
+            <tbody>
+              {% for m in result.models %}
+              <tr>
+                <td class="model-name">{{ m.name }}</td>
+                <td class="score-cell">
+                  <span class="score-value">{{ '%.3f'|format(m.score) }}</span>
+                  <span class="bar" aria-label="Score {{ '%.3f'|format(m.score) }}, seuil {{ '%.3f'|format(m.threshold) }}">
+                    <span class="bar-fill {{ 'bad' if m.phishing else 'good' }}" style="width: {{ (m.score * 100)|round(1) }}%;"></span>
+                    <span class="bar-threshold" style="left: {{ (m.threshold * 100)|round(1) }}%;"></span>
+                  </span>
+                </td>
+                <td><span class="tag {{ 'bad' if m.phishing else 'good' }}">{{ 'Phishing' if m.phishing else 'Légitime' }}</span></td>
+                <td>{{ '%.3f'|format(m.pr_auc) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-caption" style="margin: 14px 0 0;">Seuil choisi sur la validation pour signaler au plus 5 % des URL légitimes.</p>
+      </section>
+
+      <section class="card panel" aria-labelledby="features-heading">
+        <h2 class="panel-title" id="features-heading">Signaux de l'hôte</h2>
+        <p class="panel-caption">Caractéristiques extraites par le modèle (représentation A).</p>
+        <div class="metrics">
+          {% for k, v in result.features.items() %}
+          <div class="metric">
+            <span class="metric-label">{{ k }}</span>
+            <strong class="metric-value">{{ ('%.2f'|format(v)) if v is float and v != v|int else v|int }}</strong>
           </div>
-        </td>
-        <td class="tag {{ 'bad' if m.phishing else 'good' }}">{{ 'phishing' if m.phishing else 'légitime' }}</td>
-        <td class="hide-sm">{{ '%.3f'|format(m.pr_auc) }}</td>
-      </tr>
-      {% endfor %}
-    </table>
-    <p class="muted">Le trait vertical marque le seuil, choisi sur la validation pour signaler au plus 5 % des URL légitimes.</p>
-  </div>
-
-  <div class="card">
-    <h2>Caractéristiques extraites (représentation A)</h2>
-    <div class="grid">
-      {% for k, v in result.features.items() %}
-      <div class="feat"><span class="muted">{{ k }}</span><b>{{ ('%.2f'|format(v)) if v is float and v != v|int else v|int }}</b></div>
-      {% endfor %}
+          {% endfor %}
+        </div>
+      </section>
     </div>
-  </div>
 
-  <div class="card">
-    <h2>À savoir</h2>
-    <div class="note">Seul le <b>nom d'hôte</b> est analysé (sans <code>https://</code>, sans <code>www.</code>, sans chemin) :
-      <code>https://google.com/login</code> et <code>https://google.com</code> reçoivent le même score. L'URL n'est jamais visitée.</div>
-    {% if result.has_subdomain %}
-    <div class="note">Cet hôte a un <b>sous-domaine</b>. Dans le jeu PhiUSIIL, les sites légitimes n'en ont presque jamais :
-      les modèles ont appris « sous-domaine ⇒ phishing ». Un site légitime comme <code>mail.google.com</code> peut donc être signalé à tort (notebook, section 15.2).</div>
-    {% endif %}
-    {% if not best.phishing %}
-    <div class="note">Un phishing hébergé sur un <b>nom banal en .com</b> passe souvent pour légitime : rien dans l'URL seule ne le trahit (notebook, section 15.3).</div>
-    {% endif %}
-  </div>
+    <section class="section" aria-labelledby="notes-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="notes-heading">À garder en tête</h2>
+          <p>Comment interpréter cette estimation.</p>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note">Seul le <b>nom d'hôte</b> est analysé : l'URL n'est jamais visitée et son chemin n'influence pas le score. Ainsi, <code>https://google.com/login</code> et <code>https://google.com</code> reçoivent le même score.</div>
+        {% if result.has_subdomain %}
+        <div class="note">Cet hôte contient un <b>sous-domaine</b>. Dans le jeu PhiUSIIL, les sites légitimes en ont rarement ; un site légitime comme <code>mail.google.com</code> peut donc être signalé à tort (notebook, section 15.2).</div>
+        {% endif %}
+        {% if not best.phishing %}
+        <div class="note">Un site de phishing hébergé sur un <b>nom de domaine banal en .com</b> peut passer pour légitime : l'URL seule ne révèle pas toujours le risque (notebook, section 15.3).</div>
+        {% endif %}
+      </div>
+    </section>
+  </section>
   {% endif %}
 
-  <p class="muted">Modèles entraînés le {{ info.date }} sur {{ info.n_train }} hôtes PhiUSIIL (graine {{ info.seed }}).
-    Outil pédagogique : ne pas utiliser comme unique protection.</p>
+  <footer class="footnote">Modèles entraînés le {{ info.date }} sur {{ info.n_train }} hôtes PhiUSIIL (graine {{ info.seed }}).<br><strong>Outil pédagogique — ne remplace pas une protection de sécurité.</strong></footer>
   {% endif %}
 </main>
 </body>
